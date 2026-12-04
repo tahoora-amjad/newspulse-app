@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "756515340063",
+    "project_id": "mewspulse-81f7c",
+    "storage_bucket": "mewspulse-81f7c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:756515340063:android:45f70d963bc1638f107a2a",
+        "android_client_info": {
+          "package_name": "com.newspulse.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAM78HyVQ6enx6L02wyF6-30WYi-wRp5sE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
