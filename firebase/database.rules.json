@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "live_pulse": {
+      "gold_usd": {
+        ".read": true,
+        ".write": false
+      },
+      "trending_breaking": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "user_sync": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true"
+      }
+    }
+  }
+}

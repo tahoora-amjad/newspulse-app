@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data, uid) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'profileImage'])
+        && data.keys().hasOnly(['userId', 'name', 'email', 'profileImage'])
+        && data.userId == uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.profileImage is string && data.profileImage.size() <= 1000;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll([
+          'userId', 'articleTitle', 'articleImage', 'articleUrl',
+          'articleSource', 'articleDescription', 'savedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'articleTitle', 'articleImage', 'articleUrl',
+          'articleSource', 'articleDescription', 'savedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.articleTitle is string && data.articleTitle.size() >= 1 && data.articleTitle.size() <= 400
+        && data.articleImage is string && data.articleImage.size() <= 1000
+        && data.articleUrl is string && data.articleUrl.size() >= 8 && data.articleUrl.size() <= 1000
+        && data.articleSource is string && data.articleSource.size() <= 120
+        && data.articleDescription is string && data.articleDescription.size() <= 2000
+        && data.savedAt == request.time;
+    }
+
+    // Collection 1: users
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId);
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().email == existing().email
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'profileImage']);
+      allow delete: if false;
+    }
+
+    // Collection 2: bookmarks
+    match /bookmarks/{bookmarkId} {
+      allow get: if isValidId(bookmarkId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(bookmarkId)
+        && isVerified()
+        && isValidBookmark(incoming());
+      allow update: if false;
+      allow delete: if isValidId(bookmarkId)
+        && isVerified()
+        && existing().userId == request.auth.uid;
+    }
+
+    // Collection 3: categories (public read, admin/console write only)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow write: if false;
+    }
+  }
+}
